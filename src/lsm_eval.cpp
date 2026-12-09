@@ -18,41 +18,23 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
-#include <set>
 #include <vector>
 
 #include "config.h"
 #include "console.h"
 #include "dataset.h"
 #include "lsm.h"
+#include "stats.h"
 
 namespace {
 
-constexpr int kNumTrials = 30;  // 반복 실험 횟수 (시드를 하나씩 바꿔 새 데이터 세트를 만든다)
-const std::vector<FeatureSet> kModels = {FeatureSet::Poly1, FeatureSet::Poly2, FeatureSet::Poly3,
-                                         FeatureSet::PhysicsHint};
+constexpr int kNumTrials = cfg::kNumTrials;
+const std::vector<FeatureSet>& kModels = kAllFeatureSets;
 constexpr size_t kPoly3 = 2;  // kModels 안에서의 위치 (짝 비교용)
 constexpr size_t kHint = 3;
 const std::vector<int> kTrainThrowCounts = {10, 20, 50, 100, 200, 300};
 const std::vector<double> kCurveSigmas = {0.0, 0.1};  // 학습 곡선을 그릴 잡음 크기 [m]
 constexpr double kShortTime = 0.3;  // [s] 이보다 짧은 도착 시간을 따로 집계 (x/t 잡음 증폭 확인용)
-
-// ---------- 통계 ----------
-
-struct Stats {
-    double mean;
-    double std;  // 표본 표준편차 (n-1로 나눔)
-};
-
-Stats summarize(const std::vector<double>& values) {
-    const double n = static_cast<double>(values.size());
-    double mean = 0.0;
-    for (double v : values) mean += v;
-    mean /= n;
-    double sumSq = 0.0;
-    for (double v : values) sumSq += (v - mean) * (v - mean);
-    return {mean, values.size() > 1 ? std::sqrt(sumSq / (n - 1.0)) : 0.0};
-}
 
 // ---------- 시행 한 번 ----------
 
@@ -68,21 +50,6 @@ struct TrialResult {
     std::vector<std::vector<ModelResult>> models;        // [잡음][모델]
     std::vector<std::vector<std::vector<double>>> curve;  // [곡선 잡음][학습 투척 수][모델] 검증 RMSE
 };
-
-// 학습 데이터 중 투척 번호가 작은 순서로 n개 투척의 샘플만 남긴다.
-std::vector<Sample> firstThrows(const std::vector<Sample>& train, int n) {
-    std::set<int> ids;
-    for (const Sample& s : train) ids.insert(s.throwId);
-    std::set<int> keep;
-    for (int id : ids) {
-        if (static_cast<int>(keep.size()) == n) break;
-        keep.insert(id);
-    }
-    std::vector<Sample> out;
-    for (const Sample& s : train)
-        if (keep.count(s.throwId)) out.push_back(s);
-    return out;
-}
 
 std::vector<Sample> filterByTime(const std::vector<Sample>& samples, bool shortTime) {
     std::vector<Sample> out;
@@ -119,7 +86,7 @@ ModelResult evaluateModel(FeatureSet set, const std::vector<Sample>& train, cons
 std::vector<std::vector<double>> learningCurve(const std::vector<Sample>& train, const std::vector<Sample>& val) {
     std::vector<std::vector<double>> rows;
     for (int n : kTrainThrowCounts) {
-        const std::vector<Sample> subset = firstThrows(train, n);
+        const std::vector<Sample> subset = selectFirstThrows(train, n);
         std::vector<double> row;
         for (FeatureSet set : kModels) row.push_back(velocityRmse(fitLsm(set, subset), val));
         rows.push_back(row);

@@ -15,6 +15,10 @@ enum class FeatureSet {
     PhysicsHint,  // 물리 지식을 준 특징: 1, x/t, y/t, t, w*t (5개)
 };
 
+// 비교 실험에 쓰는 모델 목록 (출력·CSV의 순서)
+inline const std::vector<FeatureSet> kAllFeatureSets = {FeatureSet::Poly1, FeatureSet::Poly2, FeatureSet::Poly3,
+                                                        FeatureSet::PhysicsHint};
+
 // 최소제곱 해를 구하는 방법
 enum class Solver {
     QR,              // Eigen 열 피벗 QR 분해 (기본값, 수치적으로 안정)

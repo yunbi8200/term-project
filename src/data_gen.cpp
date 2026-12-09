@@ -60,7 +60,8 @@ int main() {
 
     const std::vector<Sample> base = generateThrowSamples(cfg::kNumThrows, cfg::kThrowSeed);
 
-    std::printf("시험 투척 %d개, 기록 간격 %.2f s, 필드 안 샘플 %zu개\n", cfg::kNumThrows, cfg::kRecordInterval, base.size());
+    std::printf("시험 투척 %d개, 기록 간격 %.2f s, 연습장(반경 %.0f m) 안 샘플 %zu개\n", cfg::kNumThrows,
+                cfg::kRecordInterval, cfg::kPracticeRange, base.size());
     printSplitSummary(base);
     std::printf("값 범위\n");
     printRange("t", base, &Sample::t);

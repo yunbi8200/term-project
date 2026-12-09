@@ -6,14 +6,17 @@
 #include <iomanip>
 #include <iterator>
 #include <random>
+#include <set>
 
 #include "config.h"
 #include "physics.h"
 
 namespace {
 
-bool insideField(double x, double y) {
-    return x >= 0.0 && x <= cfg::kFieldWidth && y >= 0.0 && y <= cfg::kFieldHeight;
+// 연습 기록으로 남길 수 있는 위치: 필드 안이면서 발사점에서 연습장 반경 이내
+bool insidePractice(double x, double y) {
+    const bool inField = x >= 0.0 && x <= cfg::kFieldWidth && y >= 0.0 && y <= cfg::kFieldHeight;
+    return inField && x * x + y * y <= cfg::kPracticeRange * cfg::kPracticeRange;
 }
 
 // 투척 번호마다 묶음을 정해 둔 목록 (비율대로 채운 뒤 섞는다)
@@ -50,7 +53,7 @@ std::vector<Sample> generateThrowSamples(int numThrows, unsigned seed) {
         // t = 0 은 기록하지 않는다 (위치 / 시간 특징을 만들 때 0으로 나누게 됨)
         for (size_t i = recordEvery; i < path.size(); i += recordEvery) {
             const BallState& s = path[i];
-            if (!insideField(s.x, s.y)) continue;  // 필드 밖은 관측할 수 없다고 본다
+            if (!insidePractice(s.x, s.y)) continue;  // 연습장 밖 위치는 기록하지 않는다
             samples.push_back({id, splits[id], launch.w, s.t, s.x, s.y, s.x, s.y, launch.v0x, launch.v0y});
         }
     }
@@ -71,6 +74,20 @@ std::vector<Sample> selectSplit(const std::vector<Sample>& samples, Split split)
     std::vector<Sample> out;
     std::copy_if(samples.begin(), samples.end(), std::back_inserter(out),
                  [split](const Sample& s) { return s.split == split; });
+    return out;
+}
+
+std::vector<Sample> selectFirstThrows(const std::vector<Sample>& samples, int n) {
+    std::set<int> ids;
+    for (const Sample& s : samples) ids.insert(s.throwId);
+    std::set<int> keep;
+    for (int id : ids) {
+        if (static_cast<int>(keep.size()) == n) break;
+        keep.insert(id);
+    }
+    std::vector<Sample> out;
+    std::copy_if(samples.begin(), samples.end(), std::back_inserter(out),
+                 [&keep](const Sample& s) { return keep.count(s.throwId) > 0; });
     return out;
 }
 

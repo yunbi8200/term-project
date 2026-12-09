@@ -19,7 +19,8 @@ struct Sample {
     double v0x, v0y;      // 정답: 그 공을 던진 초기 속도 [m/s]
 };
 
-// 랜덤 시험 투척을 numThrows번 시뮬레이션하고, 기록 간격마다 필드 안에 있는 위치를 샘플로 남긴다.
+// 랜덤 시험 투척을 numThrows번 시뮬레이션하고, 기록 간격마다 연습장(필드 안, 발사점에서 kPracticeRange 이내)에
+// 있는 위치를 샘플로 남긴다.
 // 이 단계의 관측 위치는 실제 위치와 같다. 잡음은 addObservationNoise로 따로 넣는다.
 // 투척 단위로 학습/검증/평가를 무작위로 나눈다 (비율은 config.h).
 std::vector<Sample> generateThrowSamples(int numThrows, unsigned seed);
@@ -30,6 +31,9 @@ void addObservationNoise(std::vector<Sample>& samples, double sigma, unsigned se
 
 // 지정한 묶음에 속한 샘플만 골라낸다.
 std::vector<Sample> selectSplit(const std::vector<Sample>& samples, Split split);
+
+// 투척 번호가 작은 순서로 n개 투척의 샘플만 남긴다 (학습량을 줄여 보는 실험용).
+std::vector<Sample> selectFirstThrows(const std::vector<Sample>& samples, int n);
 
 const char* splitName(Split split);
 

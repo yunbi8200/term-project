@@ -4,6 +4,13 @@
 
 #include "config.h"
 
+void eulerStep(BallState& s, double w, double dt) {
+    s.x += s.vx * dt;
+    s.y += s.vy * dt;
+    s.vx += w * dt;
+    s.vy -= cfg::kGravity * dt;
+}
+
 std::vector<BallState> simulateEuler(const Launch& launch, double dt, double tEnd) {
     const long long steps = std::llround(tEnd / dt);
 
@@ -14,11 +21,7 @@ std::vector<BallState> simulateEuler(const Launch& launch, double dt, double tEn
     path.push_back(s);
 
     for (long long k = 1; k <= steps; ++k) {
-        // 오일러 방법: 현재 속도로 위치를 먼저 옮기고, 그다음 가속도로 속도를 갱신한다.
-        s.x += s.vx * dt;
-        s.y += s.vy * dt;
-        s.vx += launch.w * dt;
-        s.vy -= cfg::kGravity * dt;
+        eulerStep(s, launch.w, dt);
         // t += dt를 반복하면 반올림 오차가 쌓이므로 스텝 번호로 계산한다.
         s.t = static_cast<double>(k) * dt;
         path.push_back(s);
