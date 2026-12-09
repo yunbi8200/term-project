@@ -10,14 +10,21 @@ else()
     add_compile_options(-Wall -Wextra)
 endif()
 
-# 물리 시뮬레이터 (F1)
-add_library(physics src/physics.cpp)
-target_include_directories(physics PUBLIC src)
+# 공통 부품: 물리 시뮬레이터(F1), 시험 투척 데이터(F2)
+add_library(core src/physics.cpp src/dataset.cpp)
+target_include_directories(core PUBLIC src)
 
-# F1 검증: dt별 해석해 대비 오차
-add_executable(sim_check src/sim_check.cpp)
-target_link_libraries(sim_check PRIVATE physics)
+# 실행 프로그램 목록
+set(PROGRAMS
+    sim_check   # F1 검증: dt별 해석해 대비 오차
+    data_gen    # F2 시험 투척 데이터 생성
+)
 
-# Visual Studio에서 실행(Ctrl+F5)할 때 results/ 폴더가 저장소 최상위에 생기도록 작업 폴더 지정
-set_target_properties(sim_check PROPERTIES VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
-set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT sim_check)
+foreach(prog ${PROGRAMS})
+    add_executable(${prog} src/${prog}.cpp)
+    target_link_libraries(${prog} PRIVATE core)
+    # Visual Studio에서 실행(Ctrl+F5)할 때 results/, data/ 가 저장소 최상위에 생기도록 작업 폴더 지정
+    set_target_properties(${prog} PROPERTIES VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+endforeach()
+
+set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT data_gen)

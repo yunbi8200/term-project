@@ -25,4 +25,9 @@ constexpr double kSimDt = 1e-4;
 // 위 기준(표적 반지름의 1%) [m]
 constexpr double kPositionTolerance = 0.01 * kTargetRadius;
 
+// 시험 투척 데이터 (F2)
+constexpr double kRecordInterval = 0.05;  // 궤적에서 위치를 기록하는 간격 [s]
+constexpr double kTrainRatio = 0.6;       // 투척 단위 분리 비율: 학습
+constexpr double kValidationRatio = 0.2;  //                     검증 (나머지는 평가)
+
 }  // namespace cfg
