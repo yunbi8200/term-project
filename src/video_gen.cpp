@@ -3,8 +3,8 @@
 // 카메라 잡음 sigma = 0.1 m(표적 반지름의 1/3), 반복 실험 0번 시행의 데이터와 표적을 쓴다.
 // 장면마다 같은 표적에 세 조준기의 공을 동시에 던진다.
 //   POLY3 N=500: 3차 다항식, 시험 투척 500회로 학습
-//   HINT N=10  : 물리 힌트 모델, 시험 투척 10회로 학습
-//   HINT N=500 : 물리 힌트 모델, 시험 투척 500회로 학습
+//   EQN N=10   : 운동방정식 기반 모델, 시험 투척 10회로 학습
+//   EQN N=500  : 운동방정식 기반 모델, 시험 투척 500회로 학습
 // 장면 고르기: 보통 표적 1개 → 학습량에 따라 결과가 갈린 표적(10회는 빗나가고 500회는 명중) 최대 3개
 //            → POLY3이 맞힌 표적 1개 → 보통 표적으로 연습장 안 6개를 채움 → 연습장 밖 표적 2개
 //
@@ -99,8 +99,8 @@ Scene makeScene(const std::vector<Aimer>& aimers, const Target& truth, const Tar
 
 // 조준기 번호
 constexpr size_t kPoly3 = 0;
-constexpr size_t kHintFew = 1;
-constexpr size_t kHintMany = 2;
+constexpr size_t kEqnFew = 1;
+constexpr size_t kEqnMany = 2;
 
 std::vector<Scene> chooseScenes(const std::vector<Aimer>& aimers) {
     const std::vector<Target> inTruth =
@@ -125,12 +125,12 @@ std::vector<Scene> chooseScenes(const std::vector<Aimer>& aimers) {
                 --count;
             }
     };
-    auto ordinary = [&](const Scene& s) { return hit(s, kHintFew) && hit(s, kHintMany) && !hit(s, kPoly3); };
+    auto ordinary = [&](const Scene& s) { return hit(s, kEqnFew) && hit(s, kEqnMany) && !hit(s, kPoly3); };
 
     std::vector<Scene> scenes;
     take(ordinary, 1, scenes);
-    take([&](const Scene& s) { return !hit(s, kHintFew) && hit(s, kHintMany); }, kMaxSplitScenes, scenes);
-    take([&](const Scene& s) { return hit(s, kPoly3) && hit(s, kHintMany); }, 1, scenes);
+    take([&](const Scene& s) { return !hit(s, kEqnFew) && hit(s, kEqnMany); }, kMaxSplitScenes, scenes);
+    take([&](const Scene& s) { return hit(s, kPoly3) && hit(s, kEqnMany); }, 1, scenes);
     take(ordinary, kNumInRangeScenes - static_cast<int>(scenes.size()), scenes);
     for (int i = 0; i < kNumOutOfRangeScenes; ++i)
         scenes.push_back(makeScene(aimers, outTruth[static_cast<size_t>(i)], outObserved[static_cast<size_t>(i)], true));
@@ -260,8 +260,8 @@ int main() {
     const std::vector<Sample> many = selectFirstThrows(data, cfg::kNumThrows);
     const std::vector<Aimer> aimers = {
         {"POLY3 N=500", {255, 150, 40}, fitLsm(FeatureSet::Poly3, many)},
-        {"HINT  N=10", {230, 90, 210}, fitLsm(FeatureSet::PhysicsHint, few)},
-        {"HINT  N=500", {70, 200, 255}, fitLsm(FeatureSet::PhysicsHint, many)},
+        {"EQN   N=10", {230, 90, 210}, fitLsm(FeatureSet::MotionEquation, few)},
+        {"EQN   N=500", {70, 200, 255}, fitLsm(FeatureSet::MotionEquation, many)},
     };
 
     const std::vector<Scene> scenes = chooseScenes(aimers);

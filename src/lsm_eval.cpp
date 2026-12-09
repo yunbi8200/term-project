@@ -6,12 +6,12 @@
 //
 // 1) 모델 비교: 측정 잡음 sigma별·특징 종류별 초기 속도 예측 RMSE (검증·평가),
 //    특징 행렬 조건수, QR과 정규방정식의 예측 차이
-// 2) 짝 비교: 같은 데이터에서 물리 힌트 모델과 3차 다항식 중 어느 쪽이 더 정확했는지 시행마다 센다
-// 3) 물리 힌트 모델이 찾은 계수를 이론값(1, -0.5, g/2)과 비교한다
+// 2) 짝 비교: 같은 데이터에서 운동방정식 기반 모델과 3차 다항식 중 어느 쪽이 더 정확했는지 시행마다 센다
+// 3) 운동방정식 기반 모델이 찾은 계수를 이론값(1, -0.5, g/2)과 비교한다
 // 4) 학습 곡선: 학습에 쓰는 투척 수를 10~300개로 늘려 가며 검증 RMSE를 잰다
 //
 // 출력: results/lsm_model_comparison.csv, lsm_paired_comparison.csv,
-//       lsm_hint_coefficients.csv, lsm_learning_curve.csv
+//       lsm_eqn_coefficients.csv, lsm_learning_curve.csv
 
 #include <algorithm>
 #include <cmath>
@@ -31,7 +31,7 @@ namespace {
 constexpr int kNumTrials = cfg::kNumTrials;
 const std::vector<FeatureSet>& kModels = kAllFeatureSets;
 constexpr size_t kPoly3 = 2;  // kModels 안에서의 위치 (짝 비교용)
-constexpr size_t kHint = 3;
+constexpr size_t kEqn = 3;
 const std::vector<int> kTrainThrowCounts = {10, 20, 50, 100, 200, 300};
 const std::vector<double> kCurveSigmas = {0.0, 0.1};  // 학습 곡선을 그릴 잡음 크기 [m]
 constexpr double kShortTime = 0.3;  // [s] 이보다 짧은 도착 시간을 따로 집계 (x/t 잡음 증폭 확인용)
@@ -167,38 +167,38 @@ void reportModels(const std::vector<TrialResult>& trials) {
 
 void reportPaired(const std::vector<TrialResult>& trials) {
     std::ofstream csv("results/lsm_paired_comparison.csv");
-    csv << "sigma,trials,hint_better,poly3_better,diff_mean,diff_std,diff_min,diff_max\n";
+    csv << "sigma,trials,eqn_better,poly3_better,diff_mean,diff_std,diff_min,diff_max\n";
 
-    std::printf("[2] 짝 비교: 같은 데이터 세트에서 평가 RMSE 비교 (차이 = 3차 - 힌트, 양수면 힌트가 더 정확)\n");
-    std::printf("%5s %12s %12s %17s %20s\n", "sigma", "힌트가 우세", "3차가 우세", "차이 평균±표준편차", "차이 범위");
+    std::printf("[2] 짝 비교: 같은 데이터 세트에서 평가 RMSE 비교 (차이 = 3차 - 운동방정식, 양수면 운동방정식 모델이 더 정확)\n");
+    std::printf("%5s %12s %12s %17s %20s\n", "sigma", "운동방정식 우세", "3차가 우세", "차이 평균±표준편차", "차이 범위");
     for (size_t k = 0; k < cfg::kNoiseSigmas.size(); ++k) {
         std::vector<double> diffs;
-        int hintBetter = 0;
+        int eqnBetter = 0;
         for (const TrialResult& t : trials) {
-            const double d = t.models[k][kPoly3].rmseTest - t.models[k][kHint].rmseTest;
+            const double d = t.models[k][kPoly3].rmseTest - t.models[k][kEqn].rmseTest;
             diffs.push_back(d);
-            if (d > 0) ++hintBetter;
+            if (d > 0) ++eqnBetter;
         }
         const Stats s = summarize(diffs);
         const auto [lo, hi] = std::minmax_element(diffs.begin(), diffs.end());
-        std::printf("%5g %9d/%d %9d/%d %8.4f±%-8.4f %9.4f ~ %8.4f\n", cfg::kNoiseSigmas[k], hintBetter, kNumTrials,
-                    kNumTrials - hintBetter, kNumTrials, s.mean, s.std, *lo, *hi);
-        csv << cfg::kNoiseSigmas[k] << ',' << kNumTrials << ',' << hintBetter << ',' << kNumTrials - hintBetter << ','
+        std::printf("%5g %9d/%d %9d/%d %8.4f±%-8.4f %9.4f ~ %8.4f\n", cfg::kNoiseSigmas[k], eqnBetter, kNumTrials,
+                    kNumTrials - eqnBetter, kNumTrials, s.mean, s.std, *lo, *hi);
+        csv << cfg::kNoiseSigmas[k] << ',' << kNumTrials << ',' << eqnBetter << ',' << kNumTrials - eqnBetter << ','
             << s.mean << ',' << s.std << ',' << *lo << ',' << *hi << '\n';
     }
     std::printf("\n");
 }
 
-void reportHintCoefficients(const std::vector<TrialResult>& trials) {
+void reportEqnCoefficients(const std::vector<TrialResult>& trials) {
     // 이론: v0x = 1·(x/t) - 0.5·(w t),  v0y = 1·(y/t) + g/2·t
     const double theory[2][5] = {{0.0, 1.0, 0.0, 0.0, -0.5}, {0.0, 0.0, 1.0, cfg::kGravity / 2, 0.0}};
     const char* outputs[2] = {"v0x", "v0y"};
 
-    std::ofstream csv("results/lsm_hint_coefficients.csv");
+    std::ofstream csv("results/lsm_eqn_coefficients.csv");
     csv << "sigma,output,feature,theory,mean,std\n";
     const char* features[5] = {"1", "x/t", "y/t", "t", "w*t"};
 
-    std::printf("[3] 물리 힌트 모델 계수: 평균 ± 표준편차 (특징: 1, x/t, y/t, t, w·t)\n");
+    std::printf("[3] 운동방정식 기반 모델 계수: 평균 ± 표준편차 (특징: 1, x/t, y/t, t, w·t)\n");
     for (int out = 0; out < 2; ++out) {
         std::printf("%6s %4s", "이론", outputs[out]);
         for (double c : theory[out]) std::printf(" %16.4f", c);
@@ -209,7 +209,7 @@ void reportHintCoefficients(const std::vector<TrialResult>& trials) {
             std::printf("%6g %4s", cfg::kNoiseSigmas[k], outputs[out]);
             for (Eigen::Index i = 0; i < 5; ++i) {
                 std::vector<double> v;
-                for (const TrialResult& t : trials) v.push_back(t.models[k][kHint].coef(i, out));
+                for (const TrialResult& t : trials) v.push_back(t.models[k][kEqn].coef(i, out));
                 const Stats s = summarize(v);
                 std::printf(" %8.4f±%-7.4f", s.mean, s.std);
                 csv << cfg::kNoiseSigmas[k] << ',' << outputs[out] << ',' << features[i] << ',' << theory[out][i]
@@ -262,9 +262,9 @@ int main() {
 
     reportModels(trials);
     reportPaired(trials);
-    reportHintCoefficients(trials);
+    reportEqnCoefficients(trials);
     reportLearningCurve(trials);
     std::printf("결과 저장: results/lsm_model_comparison.csv, lsm_paired_comparison.csv,\n"
-                "          lsm_hint_coefficients.csv, lsm_learning_curve.csv\n");
+                "          lsm_eqn_coefficients.csv, lsm_learning_curve.csv\n");
     return 0;
 }

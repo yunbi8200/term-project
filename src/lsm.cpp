@@ -42,13 +42,13 @@ const char* featureSetName(FeatureSet set) {
         case FeatureSet::Poly1: return "poly1";
         case FeatureSet::Poly2: return "poly2";
         case FeatureSet::Poly3: return "poly3";
-        case FeatureSet::PhysicsHint: return "hint";
+        case FeatureSet::MotionEquation: return "eqn";
     }
     return "?";
 }
 
 Eigen::RowVectorXd makeFeatures(FeatureSet set, double x, double y, double w, double t) {
-    if (set == FeatureSet::PhysicsHint) {
+    if (set == FeatureSet::MotionEquation) {
         // 정답 관계 v0x = x/t - w t/2, v0y = y/t + g t/2 의 "모양"만 알려 준다. 계수는 LSM이 찾는다.
         Eigen::RowVectorXd f(5);
         f << 1.0, x / t, y / t, t, w * t;

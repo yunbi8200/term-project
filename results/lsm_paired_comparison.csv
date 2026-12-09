@@ -1,4 +1,4 @@
-sigma,trials,hint_better,poly3_better,diff_mean,diff_std,diff_min,diff_max
+sigma,trials,eqn_better,poly3_better,diff_mean,diff_std,diff_min,diff_max
 0,30,30,0,1.5715,0.0781883,1.40853,1.75098
 0.03,30,30,0,1.33485,0.0775629,1.16253,1.51769
 0.1,30,30,0,0.82739,0.0777372,0.641632,1.00699

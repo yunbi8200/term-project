@@ -26,9 +26,9 @@ SIGMAS = [0.0, 0.03, 0.1, 0.3]    # src/config.h 의 kNoiseSigmas
 FOCUS_SIGMA = 0.1                 # 표적 반지름의 1/3 (계획서 측정 잡음 조건)
 
 # 색: 모델마다 고정 (모든 그래프에서 같은 모델 = 같은 색). 검증된 기본 범주 팔레트 1~4번 순서.
-MODELS = ["hint", "poly3", "poly2", "poly1"]
-MODEL_COLOR = {"hint": "#257de0", "poly3": "#f47230", "poly2": "#00b894", "poly1": "#f2a600"}
-MODEL_LABEL = {"hint": "물리 힌트", "poly3": "3차 다항", "poly2": "2차 다항", "poly1": "1차 다항"}
+MODELS = ["eqn", "poly3", "poly2", "poly1"]
+MODEL_COLOR = {"eqn": "#257de0", "poly3": "#f47230", "poly2": "#00b894", "poly1": "#f2a600"}
+MODEL_LABEL = {"eqn": "운동방정식 기반", "poly3": "3차 다항", "poly2": "2차 다항", "poly1": "1차 다항"}
 REFERENCE_COLOR = "#8c8c8c"  # 비교 기준선(이론값, 물리 공식)은 회색 점선
 TEXT = "#191919"
 TEXT_SECONDARY = "#666666"
@@ -81,7 +81,7 @@ def plot_dt_error():
 
     fig, ax = plt.subplots(figsize=(7, 4.2))
     ax.loglog(dt, theory, color=REFERENCE_COLOR, linestyle="--", linewidth=1.5, label="이론값 ½|a|·t·dt")
-    ax.loglog(dt, measured, color=MODEL_COLOR["hint"], linestyle="none", label="측정값", **MARKER)
+    ax.loglog(dt, measured, color=MODEL_COLOR["eqn"], linestyle="none", label="측정값", **MARKER)
     ax.axhline(TOLERANCE * 1000, color="#ec4647", linewidth=1.2, label="기준 3 mm")
     ax.set_xlabel("시간 간격 dt [s]")
     ax.set_ylabel("최대 위치 오차 [mm]")

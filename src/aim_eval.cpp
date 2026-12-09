@@ -267,7 +267,7 @@ int main() {
         std::fflush(stdout);
     }
     std::printf("\r데이터 세트 %d개 조준 실험 완료        \n\n", cfg::kNumTrials);
-    std::printf("조준기: poly1~3·hint = LSM 모델, selected = 검증 RMSE로 고른 모델, "
+    std::printf("조준기: poly1~3·eqn = LSM 모델, selected = 검증 RMSE로 고른 모델, "
                 "formula = 물리 공식(관측 표적 사용, 카메라 잡음만 있는 상한선)\n\n");
 
     std::ofstream csv("results/aim_comparison.csv");

@@ -12,12 +12,12 @@ enum class FeatureSet {
     Poly1,        // x, y, w, t 의 1차 다항식 (상수 포함 5개)
     Poly2,        // 2차까지 모든 곱 (15개)
     Poly3,        // 3차까지 모든 곱 (35개)
-    PhysicsHint,  // 물리 지식을 준 특징: 1, x/t, y/t, t, w*t (5개)
+    MotionEquation,  // 운동방정식 기반 특징: 1, x/t, y/t, t, w*t (5개)
 };
 
 // 비교 실험에 쓰는 모델 목록 (출력·CSV의 순서)
 inline const std::vector<FeatureSet> kAllFeatureSets = {FeatureSet::Poly1, FeatureSet::Poly2, FeatureSet::Poly3,
-                                                        FeatureSet::PhysicsHint};
+                                                        FeatureSet::MotionEquation};
 
 // 최소제곱 해를 구하는 방법
 enum class Solver {
