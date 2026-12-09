@@ -1,5 +1,7 @@
 #pragma once
 
+#include <array>
+
 // 프로젝트 전체에서 공유하는 설정값 (계획서 6번 "설정 예" 기준)
 namespace cfg {
 
@@ -29,5 +31,9 @@ constexpr double kPositionTolerance = 0.01 * kTargetRadius;
 constexpr double kRecordInterval = 0.05;  // 궤적에서 위치를 기록하는 간격 [s]
 constexpr double kTrainRatio = 0.6;       // 투척 단위 분리 비율: 학습
 constexpr double kValidationRatio = 0.2;  //                     검증 (나머지는 평가)
+constexpr int kNumThrows = 500;           // 한 데이터 세트의 시험 투척 수 (계획서: 10~500 실험의 최댓값)
+constexpr unsigned kThrowSeed = 2026;     // 투척 조건·분리 난수 시드 (data/ CSV, 반복 실험 0번 시행)
+constexpr unsigned kNoiseSeed = 7;        // 측정 잡음 난수 시드 (같은 용도)
+constexpr std::array<double, 4> kNoiseSigmas = {0.0, 0.03, 0.1, 0.3};  // 측정 잡음 표준편차 [m]
 
 }  // namespace cfg

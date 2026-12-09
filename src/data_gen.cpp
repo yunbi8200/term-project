@@ -14,19 +14,10 @@
 #include <vector>
 
 #include "config.h"
+#include "console.h"
 #include "dataset.h"
 
-#ifdef _WIN32
-#define NOMINMAX
-#include <windows.h>  // 콘솔에 한글(UTF-8)을 출력하기 위해 사용
-#endif
-
 namespace {
-
-constexpr int kNumThrows = 500;        // 계획서: 투척 수 10~500 실험의 최댓값
-constexpr unsigned kThrowSeed = 2026;  // 투척 조건 난수 시드 (재현용)
-constexpr unsigned kNoiseSeed = 7;     // 측정 잡음 난수 시드 (재현용)
-const std::vector<double> kSigmas = {0.0, 0.03, 0.1, 0.3};  // 측정 잡음 표준편차 [m]
 
 void printSplitSummary(const std::vector<Sample>& samples) {
     for (Split split : {Split::Train, Split::Validation, Split::Test}) {
@@ -63,15 +54,13 @@ std::string sigmaFileName(double sigma) {
 }  // namespace
 
 int main() {
-#ifdef _WIN32
-    SetConsoleOutputCP(CP_UTF8);
-#endif
+    enableUtf8Console();
     const std::filesystem::path dataDir = "data";
     std::filesystem::create_directories(dataDir);
 
-    const std::vector<Sample> base = generateThrowSamples(kNumThrows, kThrowSeed);
+    const std::vector<Sample> base = generateThrowSamples(cfg::kNumThrows, cfg::kThrowSeed);
 
-    std::printf("시험 투척 %d개, 기록 간격 %.2f s, 필드 안 샘플 %zu개\n", kNumThrows, cfg::kRecordInterval, base.size());
+    std::printf("시험 투척 %d개, 기록 간격 %.2f s, 필드 안 샘플 %zu개\n", cfg::kNumThrows, cfg::kRecordInterval, base.size());
     printSplitSummary(base);
     std::printf("값 범위\n");
     printRange("t", base, &Sample::t);
@@ -82,9 +71,9 @@ int main() {
     printRange("v0y", base, &Sample::v0y);
 
     std::printf("\n측정 잡음별 파일 저장\n");
-    for (double sigma : kSigmas) {
+    for (double sigma : cfg::kNoiseSigmas) {
         std::vector<Sample> samples = base;
-        addObservationNoise(samples, sigma, kNoiseSeed);
+        addObservationNoise(samples, sigma, cfg::kNoiseSeed);
 
         const std::filesystem::path file = dataDir / sigmaFileName(sigma);
         if (!writeSamplesCsv(file.string(), samples)) {

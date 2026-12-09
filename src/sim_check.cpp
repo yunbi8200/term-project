@@ -15,12 +15,8 @@
 #include <vector>
 
 #include "config.h"
+#include "console.h"
 #include "physics.h"
-
-#ifdef _WIN32
-#define NOMINMAX
-#include <windows.h>  // 콘솔에 한글(UTF-8)을 출력하기 위해 사용
-#endif
 
 namespace {
 
@@ -92,9 +88,7 @@ void writeSampleTrajectory(const std::filesystem::path& file, const Launch& laun
 }  // namespace
 
 int main() {
-#ifdef _WIN32
-    SetConsoleOutputCP(CP_UTF8);
-#endif
+    enableUtf8Console();
     const std::filesystem::path resultsDir = "results";
     std::filesystem::create_directories(resultsDir);
 
