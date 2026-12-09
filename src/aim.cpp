@@ -82,14 +82,20 @@ ShotResult simulateShot(const Launch& launch, const Target& target) {
     const double radiusSq = cfg::kTargetRadius * cfg::kTargetRadius;
     double closestSq = target.x * target.x + target.y * target.y;
 
+    double closestTime = 0.0;
+
     for (long long k = 1; k <= steps; ++k) {
         const BallState prev = s;
         eulerStep(s, launch.w, cfg::kSimDt);
-        closestSq = std::min(closestSq, segmentPointDistanceSq(prev.x, prev.y, s.x, s.y, target.x, target.y));
-        if (closestSq <= radiusSq) return {true, std::sqrt(closestSq)};
+        const double d2 = segmentPointDistanceSq(prev.x, prev.y, s.x, s.y, target.x, target.y);
+        if (d2 < closestSq) {
+            closestSq = d2;
+            closestTime = static_cast<double>(k) * cfg::kSimDt;
+        }
+        if (closestSq <= radiusSq) return {true, std::sqrt(closestSq), closestTime};
         if (s.y < 0.0) break;  // 땅에 닿음
     }
-    return {false, std::sqrt(closestSq)};
+    return {false, std::sqrt(closestSq), closestTime};
 }
 
 ReferenceSolution referenceSolution(const Target& target) {

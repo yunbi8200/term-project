@@ -43,6 +43,7 @@ AimChoice chooseMinEnergyLaunch(const VelocityPredictor& predict, const Target& 
 struct ShotResult {
     bool hit;        // 제한 시간 안에 표적 원(반지름 kTargetRadius)에 들어갔는지
     double closest;  // 표적 중심과 가장 가까웠던 거리 [m]
+    double time;     // 명중한 시각, 빗나갔으면 가장 가까웠던 시각 [s]
 };
 
 // F5 성공 판정: 발사를 시뮬레이터로 다시 실행한다. 이웃한 두 프레임을 잇는 선분과 표적 중심의 거리로

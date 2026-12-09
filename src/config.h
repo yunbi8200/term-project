@@ -54,5 +54,8 @@ constexpr double kTargetDistMax = kPracticeRange;   // [m]
 constexpr double kTargetAngleMinDeg = 5.0;   // [도]
 constexpr double kTargetAngleMaxDeg = 45.0;  // [도]
 constexpr double kOutOfRangeScale = 1.3;     // 범위 밖 표적: 거리 10~13 m (계획서: 거리 +30%)
+constexpr unsigned kTargetSeed = 99;              // 표적 생성 난수 시드 (시행 번호를 더해 씀)
+constexpr unsigned kTargetNoiseSeed = 11;         // 표적 관측 잡음 난수 시드 (같은 방식)
+constexpr unsigned kOutOfRangeSeedOffset = 1000;  // 범위 밖 표적은 다른 난수열을 쓰도록 더하는 값
 
 }  // namespace cfg

@@ -31,10 +31,6 @@
 
 namespace {
 
-constexpr unsigned kTargetSeed = 99;       // 표적 생성 난수 시드 (시행 번호를 더해 씀)
-constexpr unsigned kTargetNoiseSeed = 11;  // 표적 관측 잡음 난수 시드 (같은 방식)
-constexpr unsigned kOutOfRangeSeedOffset = 1000;  // 범위 밖 표적은 다른 난수열을 쓰도록 더하는 값
-
 const std::vector<FeatureSet>& kModels = kAllFeatureSets;
 const size_t kSelected = kModels.size();      // 조준기 번호: 검증 RMSE로 고른 모델
 const size_t kFormula = kModels.size() + 1;   // 조준기 번호: 물리 공식
@@ -97,9 +93,9 @@ TrialResult runTrial(int trial) {
     const unsigned u = static_cast<unsigned>(trial);
     const std::vector<Sample> base = generateThrowSamples(cfg::kNumThrows, cfg::kThrowSeed + u);
     const std::vector<Target> truth[kNumRanges] = {
-        generateTargets(cfg::kNumEvalTargets, cfg::kTargetDistMin, cfg::kTargetDistMax, kTargetSeed + u),
+        generateTargets(cfg::kNumEvalTargets, cfg::kTargetDistMin, cfg::kTargetDistMax, cfg::kTargetSeed + u),
         generateTargets(cfg::kNumEvalTargets, cfg::kTargetDistMax, cfg::kTargetDistMax * cfg::kOutOfRangeScale,
-                        kTargetSeed + kOutOfRangeSeedOffset + u)};
+                        cfg::kTargetSeed + cfg::kOutOfRangeSeedOffset + u)};
 
     TrialResult result;
     result.aim.assign(kNumRanges, {});
@@ -118,7 +114,7 @@ TrialResult runTrial(int trial) {
         result.chosenModel.push_back(chosen);
 
         for (int r = 0; r < kNumRanges; ++r) {
-            const unsigned noiseSeed = kTargetNoiseSeed + (r == kOutOfRange ? kOutOfRangeSeedOffset : 0) + u;
+            const unsigned noiseSeed = cfg::kTargetNoiseSeed + (r == kOutOfRange ? cfg::kOutOfRangeSeedOffset : 0) + u;
             const std::vector<Target> observed = observeTargets(truth[r], sigma, noiseSeed);
             std::vector<AimStats> row;
             for (const LsmModel& model : models) row.push_back(evaluateAimer(modelPredictor(model), truth[r], observed));
@@ -130,7 +126,7 @@ TrialResult runTrial(int trial) {
         if (std::find(kEfficiencySigmas.begin(), kEfficiencySigmas.end(), sigma) != kEfficiencySigmas.end()) {
             // 학습량 실험: 평가는 따로 만든 표적으로 하므로, 시험 투척 500개를 묶음 구분 없이 학습에 쓴다.
             const std::vector<Target> observed =
-                observeTargets(truth[kInRange], sigma, kTargetNoiseSeed + u);
+                observeTargets(truth[kInRange], sigma, cfg::kTargetNoiseSeed + u);
             std::vector<std::vector<double>> curve;
             for (int n : kEfficiencyThrows) {
                 const std::vector<Sample> subset = selectFirstThrows(data, n);

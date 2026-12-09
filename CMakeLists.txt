@@ -10,7 +10,7 @@ else()
     add_compile_options(-Wall -Wextra)
 endif()
 
-# 공통 부품: 물리 시뮬레이터(F1), 시험 투척 데이터(F2), LSM(F3), 조준·판정(F4·F5), 통계, 콘솔 설정
+# 공통 부품: 물리 시뮬레이터(F1), 시험 투척 데이터(F2), LSM(F3), 조준·판정(F4·F5), 그리기·YUV(F6), 통계, 콘솔 설정
 add_library(core
     src/physics.cpp
     src/dataset.cpp
@@ -18,6 +18,7 @@ add_library(core
     src/console.cpp
     src/stats.cpp
     src/aim.cpp
+    src/canvas.cpp
 )
 target_include_directories(core PUBLIC src)
 # Eigen 3.4.0 (헤더 전용, third_party/eigen, MPL2 라이선스). SYSTEM: 라이브러리 내부 경고는 표시하지 않음
@@ -29,6 +30,7 @@ set(PROGRAMS
     data_gen    # F2 시험 투척 데이터 생성
     lsm_eval    # F3 LSM 회귀 모델 비교·학습 곡선
     aim_eval    # F4·F5 최소 에너지 조준, 명중 판정, 기준 해 비교
+    video_gen   # F6 학습량·모델별 발사 결과 비교 YUV 영상
 )
 
 foreach(prog ${PROGRAMS})

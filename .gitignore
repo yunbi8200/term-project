@@ -4,3 +4,4 @@ build/
 *.yuv
 __pycache__/
 .vs/
+video/frames/
