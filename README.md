@@ -66,12 +66,13 @@ python scripts/plot_results.py
 | `data_gen` | F2 시험 투척 데이터 (σ별 4개) | `data/throws_sigma{0,0.03,0.1,0.3}.csv` |
 | `lsm_eval` | F3 모델 비교, 운동방정식 기반 모델 계수, 학습 곡선 (30회) | `results/lsm_*.csv` |
 | `aim_eval` | F4·F5 조준·명중률·에너지 비교, 성공 기준 확인 (30회, 병렬 실행) | `results/aim_comparison.csv`, `results/aim_learning_curve.csv` |
-| `video_gen` | F6 비교 영상 (8장면, 806프레임, 26.9초) | `video/throw_compare_640x320_30fps.yuv`, `video/frames/scene_NN.bmp` |
+| `video_gen` | F6 영상: 1부 모델 비교 8장면 + 2부 학습량 8단계 (2,067프레임, 68.9초) | `video/throw_compare_640x320_30fps.yuv`, `video/frames/scene_NN.bmp`, `video/frames/learn_NN.bmp` |
 | `plot_results.py` | 그래프 | `results/f*.png` |
 
 - 난수 시드가 고정돼 있어 다시 실행해도 같은 결과가 나온다.
 - `lsm_eval`과 `aim_eval`은 데이터를 시행마다 메모리에서 새로 만든다. 0번 시행의 데이터는 `data/` CSV와 같다.
-- **YUV 영상 재생:** YUView에서 파일을 열고 해상도 640×320, YUV 4:2:0 8-bit(I420), 30 fps로 설정한다. 파일이 248 MB라서 저장소에는 넣지 않았으니 `video_gen`으로 만든다.
+- **YUV 영상 재생:** YUView에서 파일을 열고 해상도 640×320, YUV 4:2:0 8-bit(I420), 30 fps로 설정한다. 파일이 635 MB라서 저장소에는 넣지 않았으니 `video_gen`으로 만든다.
+- **녹화본:** [`video/throw_compare_640x320_30fps.mp4`](video/throw_compare_640x320_30fps.mp4)는 YUView(1:1 배율)로 YUV를 재생하는 화면에서 영상 영역 640×320만 녹화한 것이다 (68.9초, H.264).
 
 **data CSV 열:** `throw_id, split(train/val/test), w, t, x_obs, y_obs, x_true, y_true, v0x, v0y` — 학습·평가 입력은 `x_obs, y_obs`, 정답은 `v0x, v0y`다.
 
@@ -138,11 +139,27 @@ python scripts/plot_results.py
 
 ### F6 영상
 
-같은 표적에 세 조준기의 공을 동시에 던진다: POLY3 N=500(3차 다항, 주황), EQN N=10(운동방정식 기반, 시험 10회, 분홍), EQN N=500(운동방정식 기반, 시험 500회, 파랑). 표적은 연습장 안 6장면, 연습장 밖 2장면이다.
+영상은 두 부분이다. 둘 다 카메라 잡음 σ = 0.1 m, 반복 실험 0번 시행의 데이터를 쓴다. YUView 재생 화면 녹화본: [`video/throw_compare_640x320_30fps.mp4`](video/throw_compare_640x320_30fps.mp4)
+
+**1부 모델 비교:** 같은 표적에 세 조준기의 공을 동시에 던진다: POLY3 N=500(3차 다항, 주황), EQN N=10(운동방정식 기반, 시험 10회, 분홍), EQN N=500(운동방정식 기반, 시험 500회, 파랑). 표적은 연습장 안 6장면, 연습장 밖 2장면이다.
 
 | 장면 2: 시험 10회로 학습한 모델은 빗나가고 500회로 학습한 모델은 명중 | 장면 7: 연습장 밖 표적 |
 |---|---|
 | ![장면 2](results/f6_video_scene02.png) | ![장면 7](results/f6_video_scene07.png) |
+
+**2부 학습량:** 운동방정식 기반 모델 하나를 시험 투척 1, 2, 5, 10, 20, 50, 100, 500회로 학습하면서, 단계마다 같은 표적 5개에 공을 던진다. 배경 점은 그 단계까지 학습에 쓴 관측 위치이고, 오른쪽 위 그래프는 연습장 안 표적 200개 전체의 명중률이다.
+
+| 시험 투척 | 1 | 2 | 5 | 10 | 20 | 50 | 100 | 500 |
+|---|---|---|---|---|---|---|---|---|
+| 표적 5개 중 명중 | 0 | 1 | 2 | 5 | 5 | 5 | 5 | 5 |
+| 표적 200개 명중률 [%] | 5.0 | 15.5 | 24.0 | 93.5 | 97.0 | 97.5 | 98.5 | 98.5 |
+
+| 시험 5회: 5개 중 2개 명중 | 시험 10회: 5개 모두 명중 |
+|---|---|
+| ![학습 3단계](results/f6_video_learn03.png) | ![학습 4단계](results/f6_video_learn04.png) |
+
+- 시험 1회로는 외란 w가 하나뿐이라 t와 w·t 특징을 구분하지 못해 거의 맞히지 못한다.
+- 5회에서 10회 사이에 명중률이 24%에서 94%로 뛰고, 그 뒤로는 거의 늘지 않는다. 30번 반복 평균 학습 곡선(F5)에서 10회 85%, 20회 95%인 것과 같은 흐름이다 (이 영상은 0번 시행 하나라 값이 조금 다르다).
 
 - YUV를 다시 RGB로 바꿔 BMP와 비교한 평균 차이는 1/255다.
 
@@ -200,7 +217,7 @@ data/           시험 투척 데이터 CSV (σ별 4개)
 results/        결과 CSV와 그래프 PNG
 scripts/        plot_results.py (그래프)
 third_party/    Eigen 3.4.0 (MPL2 라이선스)
-video/          YUV 영상과 장면 BMP (video_gen이 생성, 저장소에는 없음)
+video/          YUV 영상과 장면 BMP (video_gen이 생성, 저장소에는 없음), YUView 재생 녹화본 MP4
 ```
 
 ## 8. 참고자료

@@ -9,7 +9,8 @@
     f5_hit_rate_by_noise.png      측정 잡음별 명중률 (모델 4개 + 물리 공식 상한선)
     f5_learning_curve.png         시험 투척 수별 명중률 (잡음 0, 0.1 m)
     f5_in_vs_out_of_range_sigma0.1.png 연습장 안/밖 표적의 명중률과 에너지 차이율 (잡음 0.1 m)
-    f6_video_scene02.png, f6_video_scene07.png  YUV 영상 장면 캡처 (video/frames/*.bmp 변환)
+    f6_video_scene02.png, f6_video_scene07.png  YUV 영상 1부 장면 캡처 (video/frames/*.bmp 변환)
+    f6_video_learn03.png, f6_video_learn04.png  YUV 영상 2부 학습량 단계 캡처 (N = 5, 10)
 """
 import csv
 from collections import defaultdict
@@ -185,12 +186,13 @@ def plot_in_vs_out():
 
 
 def save_video_captures():
-    for scene in (2, 7):
-        src = FRAMES / f"scene_{scene:02d}.bmp"
+    captures = [("scene", 2), ("scene", 7), ("learn", 3), ("learn", 4)]
+    for kind, number in captures:
+        src = FRAMES / f"{kind}_{number:02d}.bmp"
         if not src.exists():
             print("건너뜀 (video_gen을 먼저 실행):", src)
             continue
-        dst = RESULTS / f"f6_video_scene{scene:02d}.png"
+        dst = RESULTS / f"f6_video_{kind}{number:02d}.png"
         Image.open(src).save(dst)
         print("저장:", dst)
 
