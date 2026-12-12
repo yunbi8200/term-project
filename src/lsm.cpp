@@ -55,10 +55,13 @@ Eigen::RowVectorXd makeFeatures(FeatureSet set, double x, double y, double w, do
         return f;
     }
 
+    // 차수별 지수 조합 목록. static이라 처음 한 번만 만들고 이후에는 그대로 쓴다 (0번 칸은 비워 둠).
     static const std::vector<std::array<int, 4>> kExps[] = {
         {}, monomialExponents(1), monomialExponents(2), monomialExponents(3)};
     const std::vector<std::array<int, 4>>& exps = kExps[polyDegree(set)];
     const double base[4] = {x, y, w, t};
+
+    // 특징 k = x^a · y^b · w^c · t^d : base[v]를 지수만큼 곱한다.
 
     Eigen::RowVectorXd f(static_cast<Eigen::Index>(exps.size()));
     for (size_t k = 0; k < exps.size(); ++k) {

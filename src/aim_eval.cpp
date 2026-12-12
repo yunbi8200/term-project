@@ -142,9 +142,17 @@ TrialResult runTrial(int trial) {
 
 // ---------- 보고 ----------
 
-Stats collectAim(const std::vector<TrialResult>& trials, int r, size_t k, size_t a, double AimStats::*field) {
+// 모든 시행에서 [범위 r][잡음 k][조준기 a]의 명중률을 모아 평균 ± 표준편차를 낸다.
+Stats collectHitRate(const std::vector<TrialResult>& trials, int r, size_t k, size_t a) {
     std::vector<double> v;
-    for (const TrialResult& t : trials) v.push_back(t.aim[r][k][a].*field);
+    for (const TrialResult& t : trials) v.push_back(t.aim[r][k][a].hitRate);
+    return summarize(v);
+}
+
+// 같은 방식으로 에너지 차이율을 모은다.
+Stats collectEnergyDiff(const std::vector<TrialResult>& trials, int r, size_t k, size_t a) {
+    std::vector<double> v;
+    for (const TrialResult& t : trials) v.push_back(t.aim[r][k][a].energyDiff);
     return summarize(v);
 }
 
@@ -160,8 +168,8 @@ void reportAim(const std::vector<TrialResult>& trials, std::ofstream& csv, int r
 
     for (size_t k = 0; k < cfg::kNoiseSigmas.size(); ++k) {
         for (size_t a = 0; a < kNumAimers; ++a) {
-            const Stats hit = collectAim(trials, r, k, a, &AimStats::hitRate);
-            const Stats energy = collectAim(trials, r, k, a, &AimStats::energyDiff);
+            const Stats hit = collectHitRate(trials, r, k, a);
+            const Stats energy = collectEnergyDiff(trials, r, k, a);
             std::printf("%5g %9s %8.1f ± %-6.1f %9.2f ± %-6.2f", cfg::kNoiseSigmas[k], aimerName(a).c_str(), hit.mean,
                         hit.std, energy.mean, energy.std);
             if (a == kSelected) {
@@ -203,14 +211,14 @@ void reportCriteria(const std::vector<TrialResult>& trials) {
     std::printf("[3] 계획서 성공 기준 확인 (학습 범위 안 표적, 검증 RMSE로 고른 모델)\n");
     auto verdict = [](bool ok) { return ok ? "달성" : "미달"; };
 
-    const Stats clean = collectAim(trials, kInRange, sigmaIndex(0.0), kSelected, &AimStats::hitRate);
+    const Stats clean = collectHitRate(trials, kInRange, sigmaIndex(0.0), kSelected);
     std::printf("  잡음 없음: 명중률 %.1f%% (목표 %.0f%% 이상) → %s\n", clean.mean, kGoalHitClean,
                 verdict(clean.mean >= kGoalHitClean));
-    const Stats noisy = collectAim(trials, kInRange, sigmaIndex(kNoisySigma), kSelected, &AimStats::hitRate);
+    const Stats noisy = collectHitRate(trials, kInRange, sigmaIndex(kNoisySigma), kSelected);
     std::printf("  sigma = %.1f m: 명중률 %.1f%% (목표 %.0f%% 이상) → %s\n", kNoisySigma, noisy.mean, kGoalHitNoisy,
                 verdict(noisy.mean >= kGoalHitNoisy));
     for (double sigma : {0.0, kNoisySigma}) {
-        const Stats e = collectAim(trials, kInRange, sigmaIndex(sigma), kSelected, &AimStats::energyDiff);
+        const Stats e = collectEnergyDiff(trials, kInRange, sigmaIndex(sigma), kSelected);
         std::printf("  sigma = %.1f m: |에너지 차이율| 평균 %.2f%% (목표 %.0f%% 이내) → %s\n", sigma, e.mean,
                     kGoalEnergyDiff, verdict(e.mean <= kGoalEnergyDiff));
     }
@@ -259,6 +267,7 @@ int main() {
 
     std::vector<TrialResult> trials;
     // 시행끼리는 서로 영향이 없으므로 동시에 실행한다 (결과는 순서대로 모으므로 순차 실행과 같다).
+    // std::async는 runTrial(trial)을 다른 스레드에서 실행하고, get()은 그 시행이 끝날 때까지 기다려 결과를 받는다.
     std::vector<std::future<TrialResult>> jobs;
     for (int trial = 0; trial < cfg::kNumTrials; ++trial) jobs.push_back(std::async(std::launch::async, runTrial, trial));
     for (int trial = 0; trial < cfg::kNumTrials; ++trial) {

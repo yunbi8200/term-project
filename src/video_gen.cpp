@@ -155,29 +155,50 @@ constexpr size_t kPoly3 = 0;
 constexpr size_t kEqnFew = 1;
 constexpr size_t kEqnMany = 2;
 
+// 1부에서 보여 줄 장면의 종류
+enum class SceneKind {
+    Ordinary,  // 보통: EQN 둘 다 명중, POLY3은 빗나감
+    Split,     // 학습량에 따라 갈림: EQN N=10은 빗나가고 EQN N=500은 명중
+    Poly3Hit,  // POLY3도 명중 (EQN N=500과 함께)
+};
+
+bool isKind(const Scene& s, SceneKind kind) {
+    const bool poly3 = s.shots[kPoly3].result.hit;
+    const bool eqnFew = s.shots[kEqnFew].result.hit;
+    const bool eqnMany = s.shots[kEqnMany].result.hit;
+    switch (kind) {
+        case SceneKind::Ordinary: return eqnFew && eqnMany && !poly3;
+        case SceneKind::Split: return !eqnFew && eqnMany;
+        case SceneKind::Poly3Hit: return poly3 && eqnMany;
+    }
+    return false;
+}
+
+// all에서 아직 안 쓴 장면 중 kind에 맞는 것을 앞에서부터 최대 count개 골라 picked 뒤에 붙인다.
+void pickScenes(const std::vector<Scene>& all, std::vector<bool>& used, SceneKind kind, int count,
+                std::vector<Scene>& picked) {
+    for (size_t i = 0; i < all.size() && count > 0; ++i) {
+        if (used[i] || !isKind(all[i], kind)) continue;
+        used[i] = true;
+        picked.push_back(all[i]);
+        --count;
+    }
+}
+
 std::vector<Scene> chooseScenes(const std::vector<Aimer>& aimers, const TargetSet& in, const TargetSet& out) {
+    // 연습장 안 표적 200개 모두에 세 조준기로 던져 본 뒤, 보여 줄 장면을 고른다.
     std::vector<Scene> all;
     for (size_t i = 0; i < in.truth.size(); ++i) all.push_back(makeScene(aimers, in.truth[i], in.observed[i], false));
-
-    auto hit = [](const Scene& s, size_t a) { return s.shots[a].result.hit; };
     std::vector<bool> used(all.size(), false);
-    auto take = [&](auto condition, int count, std::vector<Scene>& picked) {
-        for (size_t i = 0; i < all.size() && count > 0; ++i)
-            if (!used[i] && condition(all[i])) {
-                used[i] = true;
-                picked.push_back(all[i]);
-                --count;
-            }
-    };
-    auto ordinary = [&](const Scene& s) { return hit(s, kEqnFew) && hit(s, kEqnMany) && !hit(s, kPoly3); };
 
     std::vector<Scene> scenes;
-    take(ordinary, 1, scenes);
-    take([&](const Scene& s) { return !hit(s, kEqnFew) && hit(s, kEqnMany); }, kMaxSplitScenes, scenes);
-    take([&](const Scene& s) { return hit(s, kPoly3) && hit(s, kEqnMany); }, 1, scenes);
-    take(ordinary, kNumInRangeScenes - static_cast<int>(scenes.size()), scenes);
-    for (size_t i = 0; i < static_cast<size_t>(kNumOutOfRangeScenes); ++i)
-        scenes.push_back(makeScene(aimers, out.truth[i], out.observed[i], true));
+    pickScenes(all, used, SceneKind::Ordinary, 1, scenes);
+    pickScenes(all, used, SceneKind::Split, kMaxSplitScenes, scenes);
+    pickScenes(all, used, SceneKind::Poly3Hit, 1, scenes);
+    pickScenes(all, used, SceneKind::Ordinary, kNumInRangeScenes - static_cast<int>(scenes.size()), scenes);
+    // 연습장 밖 표적은 고르지 않고 앞에서부터 쓴다.
+    for (int i = 0; i < kNumOutOfRangeScenes; ++i)
+        scenes.push_back(makeScene(aimers, out.truth[static_cast<size_t>(i)], out.observed[static_cast<size_t>(i)], true));
     return scenes;
 }
 

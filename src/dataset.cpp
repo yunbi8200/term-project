@@ -4,9 +4,7 @@
 #include <cmath>
 #include <fstream>
 #include <iomanip>
-#include <iterator>
 #include <random>
-#include <set>
 
 #include "config.h"
 #include "physics.h"
@@ -72,22 +70,24 @@ void addObservationNoise(std::vector<Sample>& samples, double sigma, unsigned se
 
 std::vector<Sample> selectSplit(const std::vector<Sample>& samples, Split split) {
     std::vector<Sample> out;
-    std::copy_if(samples.begin(), samples.end(), std::back_inserter(out),
-                 [split](const Sample& s) { return s.split == split; });
+    for (const Sample& s : samples)
+        if (s.split == split) out.push_back(s);
     return out;
 }
 
 std::vector<Sample> selectFirstThrows(const std::vector<Sample>& samples, int n) {
-    std::set<int> ids;
-    for (const Sample& s : samples) ids.insert(s.throwId);
-    std::set<int> keep;
-    for (int id : ids) {
-        if (static_cast<int>(keep.size()) == n) break;
-        keep.insert(id);
-    }
+    // 샘플은 투척 번호 순서로 들어 있으므로, 앞에서부터 읽다가 (n+1)번째 투척이 나오면 멈춘다.
     std::vector<Sample> out;
-    std::copy_if(samples.begin(), samples.end(), std::back_inserter(out),
-                 [&keep](const Sample& s) { return keep.count(s.throwId) > 0; });
+    int numThrows = 0;
+    int lastId = -1;
+    for (const Sample& s : samples) {
+        if (s.throwId != lastId) {  // 새 투척이 시작됨
+            ++numThrows;
+            lastId = s.throwId;
+        }
+        if (numThrows > n) break;
+        out.push_back(s);
+    }
     return out;
 }
 

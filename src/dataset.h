@@ -33,6 +33,7 @@ void addObservationNoise(std::vector<Sample>& samples, double sigma, unsigned se
 std::vector<Sample> selectSplit(const std::vector<Sample>& samples, Split split);
 
 // 투척 번호가 작은 순서로 n개 투척의 샘플만 남긴다 (학습량을 줄여 보는 실험용).
+// samples는 투척 번호 순서로 정렬돼 있어야 한다 (generateThrowSamples와 selectSplit의 결과는 항상 그렇다).
 std::vector<Sample> selectFirstThrows(const std::vector<Sample>& samples, int n);
 
 const char* splitName(Split split);

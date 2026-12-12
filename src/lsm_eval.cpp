@@ -116,13 +116,6 @@ TrialResult runTrial(int trial) {
 
 // ---------- 보고 ----------
 
-// 모든 시행에서 [잡음 k][모델 m]의 한 항목을 모아 통계를 낸다.
-Stats collect(const std::vector<TrialResult>& trials, size_t k, size_t m, double ModelResult::*field) {
-    std::vector<double> v;
-    for (const TrialResult& t : trials) v.push_back(t.models[k][m].*field);
-    return summarize(v);
-}
-
 void reportModels(const std::vector<TrialResult>& trials) {
     std::ofstream csv("results/lsm_model_comparison.csv");
     csv << "sigma,model,num_features,trials,rmse_val_mean,rmse_val_std,rmse_test_mean,rmse_test_std,"
@@ -145,13 +138,23 @@ void reportModels(const std::vector<TrialResult>& trials) {
         }
 
         for (size_t m = 0; m < kModels.size(); ++m) {
-            const Stats val = collect(trials, k, m, &ModelResult::rmseVal);
-            const Stats test = collect(trials, k, m, &ModelResult::rmseTest);
-            const Stats shortT = collect(trials, k, m, &ModelResult::rmseTestShort);
-            const Stats longT = collect(trials, k, m, &ModelResult::rmseTestLong);
-            const Stats cond = collect(trials, k, m, &ModelResult::condition);
+            // 모든 시행에서 [잡음 k][모델 m]의 값을 항목별로 모은다.
+            std::vector<double> vals, tests, shorts, longs, conds;
             double solverDiff = 0.0;
-            for (const TrialResult& t : trials) solverDiff = std::max(solverDiff, t.models[k][m].solverDiff);
+            for (const TrialResult& t : trials) {
+                const ModelResult& r = t.models[k][m];
+                vals.push_back(r.rmseVal);
+                tests.push_back(r.rmseTest);
+                shorts.push_back(r.rmseTestShort);
+                longs.push_back(r.rmseTestLong);
+                conds.push_back(r.condition);
+                solverDiff = std::max(solverDiff, r.solverDiff);
+            }
+            const Stats val = summarize(vals);
+            const Stats test = summarize(tests);
+            const Stats shortT = summarize(shorts);
+            const Stats longT = summarize(longs);
+            const Stats cond = summarize(conds);
 
             std::printf("%5g %6s %7.4f±%-7.4f %7.4f±%-7.4f %7.4f±%-7.4f %7.4f±%-7.4f %9.2e %9.1e %5d/%d\n",
                         cfg::kNoiseSigmas[k], featureSetName(kModels[m]), val.mean, val.std, test.mean, test.std,
@@ -180,11 +183,16 @@ void reportPaired(const std::vector<TrialResult>& trials) {
             if (d > 0) ++eqnBetter;
         }
         const Stats s = summarize(diffs);
-        const auto [lo, hi] = std::minmax_element(diffs.begin(), diffs.end());
+        double lo = diffs[0];
+        double hi = diffs[0];
+        for (double d : diffs) {
+            lo = std::min(lo, d);
+            hi = std::max(hi, d);
+        }
         std::printf("%5g %9d/%d %9d/%d %8.4f±%-8.4f %9.4f ~ %8.4f\n", cfg::kNoiseSigmas[k], eqnBetter, kNumTrials,
-                    kNumTrials - eqnBetter, kNumTrials, s.mean, s.std, *lo, *hi);
+                    kNumTrials - eqnBetter, kNumTrials, s.mean, s.std, lo, hi);
         csv << cfg::kNoiseSigmas[k] << ',' << kNumTrials << ',' << eqnBetter << ',' << kNumTrials - eqnBetter << ','
-            << s.mean << ',' << s.std << ',' << *lo << ',' << *hi << '\n';
+            << s.mean << ',' << s.std << ',' << lo << ',' << hi << '\n';
     }
     std::printf("\n");
 }

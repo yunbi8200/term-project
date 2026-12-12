@@ -22,18 +22,27 @@ namespace {
 void printSplitSummary(const std::vector<Sample>& samples) {
     for (Split split : {Split::Train, Split::Validation, Split::Test}) {
         const std::vector<Sample> part = selectSplit(samples, split);
-        std::vector<int> ids;
-        for (const Sample& s : part) ids.push_back(s.throwId);
-        std::sort(ids.begin(), ids.end());
-        const auto numThrows = std::unique(ids.begin(), ids.end()) - ids.begin();
-        std::printf("  %-5s 투척 %3d개, 샘플 %6zu개\n", splitName(split), static_cast<int>(numThrows), part.size());
+        // 샘플은 투척 번호 순서로 들어 있으므로, 번호가 바뀔 때마다 투척 하나를 센다.
+        int numThrows = 0;
+        int lastId = -1;
+        for (const Sample& s : part) {
+            if (s.throwId != lastId) {
+                ++numThrows;
+                lastId = s.throwId;
+            }
+        }
+        std::printf("  %-5s 투척 %3d개, 샘플 %6zu개\n", splitName(split), numThrows, part.size());
     }
 }
 
-void printRange(const char* name, const std::vector<Sample>& samples, double Sample::*field) {
-    const auto [lo, hi] = std::minmax_element(samples.begin(), samples.end(),
-                                              [field](const Sample& a, const Sample& b) { return a.*field < b.*field; });
-    std::printf("  %-4s %8.3f ~ %8.3f\n", name, (*lo).*field, (*hi).*field);
+void printRange(const char* name, const std::vector<double>& values) {
+    double lo = values[0];
+    double hi = values[0];
+    for (double v : values) {
+        lo = std::min(lo, v);
+        hi = std::max(hi, v);
+    }
+    std::printf("  %-4s %8.3f ~ %8.3f\n", name, lo, hi);
 }
 
 // 실제로 더해진 잡음의 표준편차 (설정한 sigma와 비슷해야 정상)
@@ -64,12 +73,21 @@ int main() {
                 cfg::kRecordInterval, cfg::kPracticeRange, base.size());
     printSplitSummary(base);
     std::printf("값 범위\n");
-    printRange("t", base, &Sample::t);
-    printRange("x", base, &Sample::xTrue);
-    printRange("y", base, &Sample::yTrue);
-    printRange("w", base, &Sample::w);
-    printRange("v0x", base, &Sample::v0x);
-    printRange("v0y", base, &Sample::v0y);
+    std::vector<double> t, x, y, w, v0x, v0y;
+    for (const Sample& s : base) {
+        t.push_back(s.t);
+        x.push_back(s.xTrue);
+        y.push_back(s.yTrue);
+        w.push_back(s.w);
+        v0x.push_back(s.v0x);
+        v0y.push_back(s.v0y);
+    }
+    printRange("t", t);
+    printRange("x", x);
+    printRange("y", y);
+    printRange("w", w);
+    printRange("v0x", v0x);
+    printRange("v0y", v0y);
 
     std::printf("\n측정 잡음별 파일 저장\n");
     for (double sigma : cfg::kNoiseSigmas) {
